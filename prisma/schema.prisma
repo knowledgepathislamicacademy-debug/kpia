@@ -1,0 +1,629 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  PROSPECT
+  ADMIN
+  TUTOR
+  PARENT
+  STUDENT
+}
+
+enum EnrollmentStatus {
+  PENDING_PLACEMENT
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+
+enum SubmissionType {
+  TEXT
+  FILE
+  VOICE
+}
+
+enum RegistrationStatus {
+  PENDING_REVIEW
+  APPROVED
+  WAITLISTED
+  REJECTED
+  CANCELLED
+}
+
+enum PaymentState {
+  UNPAID
+  PENDING_VERIFICATION
+  PAID
+  WAIVED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  EXCUSED
+}
+
+enum InvoiceStatus {
+  PENDING
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentProvider {
+  PAYSTACK
+  FLUTTERWAVE
+  MANUAL_BANK
+}
+
+enum PaymentTransactionStatus {
+  PENDING
+  UNDER_REVIEW
+  SUCCEEDED
+  FAILED
+  REJECTED
+  REFUNDED
+}
+
+enum NotificationCategory {
+  PAYMENT
+  ENROLMENT
+  ACADEMIC
+  SYSTEM
+}
+
+enum EmailDeliveryStatus {
+  NOT_SENT
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum AccountApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AuthTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum AuthAuditEventType {
+  REGISTERED
+  EMAIL_VERIFIED
+  LOGIN_SUCCEEDED
+  LOGIN_FAILED
+  LOGOUT
+  PASSWORD_RESET_REQUESTED
+  PASSWORD_RESET_COMPLETED
+  ACCOUNT_BLOCKED
+}
+
+enum AdminAuditAction {
+  PROFILE_ADMINISTRATION_UPDATED
+  PROGRAMME_UPDATED
+  REGISTRATION_REVIEWED
+  PARENT_STUDENT_LINKED
+}
+
+enum SubmissionStatus {
+  PENDING_UPLOAD
+  SUBMITTED
+}
+
+enum ScheduleDayOfWeek {
+  MON
+  TUE
+  WED
+  THU
+  FRI
+  SAT
+  SUN
+}
+
+model User {
+  id              String           @id @default(cuid())
+  email           String           @unique
+  passwordHash    String
+  emailVerifiedAt DateTime?
+  sessionVersion  Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  profile         Profile?
+  tokens          AuthToken[]
+  auditEvents     AuthAuditEvent[]
+}
+
+model AuthToken {
+  id         String           @id @default(cuid())
+  userId     String
+  purpose    AuthTokenPurpose
+  tokenHash  String           @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime         @default(now())
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, expiresAt])
+}
+
+model AuthRateLimitBucket {
+  key             String   @id
+  windowStartedAt DateTime
+  count           Int      @default(0)
+  updatedAt       DateTime @updatedAt
+}
+
+model AuthAuditEvent {
+  id        String             @id @default(cuid())
+  userId    String?
+  type      AuthAuditEventType
+  createdAt DateTime           @default(now())
+  user      User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+}
+
+model AdminAuditLog {
+  id              String           @id @default(cuid())
+  actorProfileId  String?
+  targetProfileId String?
+  action          AdminAuditAction
+  changes         Json
+  createdAt       DateTime         @default(now())
+
+  actor  Profile? @relation("AdminAuditActor", fields: [actorProfileId], references: [id], onDelete: SetNull)
+  target Profile? @relation("AdminAuditTarget", fields: [targetProfileId], references: [id], onDelete: SetNull)
+
+  @@index([actorProfileId, createdAt])
+  @@index([targetProfileId, createdAt])
+  @@index([createdAt])
+}
+
+model Profile {
+  id             String                @id @default(cuid())
+  userId         String                @unique
+  fullName       String
+  role           UserRole              @default(PROSPECT)
+  approvalStatus AccountApprovalStatus @default(PENDING)
+  phone          String
+  timezone       String                @default("Africa/Lagos")
+  avatarPath     String?
+  isActive       Boolean               @default(true)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Parent -> Children links
+  parentLinks  ParentStudent[] @relation("ParentToStudent")
+  // Student -> Parents links
+  studentLinks ParentStudent[] @relation("StudentToParent")
+
+  // Programme registration relations
+  submittedRegistrations ProgrammeRegistration[] @relation("RegistrationApplicant")
+  studentRegistrations   ProgrammeRegistration[] @relation("RegistrationStudent")
+  reviewedRegistrations  ProgrammeRegistration[] @relation("RegistrationReviewer")
+
+  // Tutor & Student class/enrollment relations
+  tutorClasses ClassGroup[]    @relation("TutorClasses")
+  enrollments  Enrollment[]
+  submissions  Submission[]    @relation("StudentSubmissions")
+  gradedSubs   Submission[]    @relation("TutorFeedback")
+  attendance   Attendance[]    @relation("StudentAttendance")
+  handovers    TutorHandover[] @relation("TutorHandovers")
+  invoices     Invoice[]       @relation("BillableUser")
+  adminActions AdminAuditLog[] @relation("AdminAuditActor")
+  adminChanges AdminAuditLog[] @relation("AdminAuditTarget")
+
+  authoredFeedback SubmissionFeedback[] @relation("SubmissionFeedbackAuthor")
+
+  // Multi-tutor placement & Pass B schedule/materials relations
+  studentTutorAssignments StudentTutorAssignment[] @relation("AssignedStudent")
+  tutorStudentAssignments   StudentTutorAssignment[] @relation("AssignedTutor")
+  assignedTutorLinks      StudentTutorAssignment[] @relation("AssignedByAdmin")
+  tutorScheduleSlots      ClassScheduleSlot[]      @relation("ScheduleSlotTutor")
+  studentScheduleSlots    ClassScheduleSlot[]      @relation("ScheduleSlotStudent")
+  uploadedMaterials       LearningMaterial[]       @relation("UploadedMaterials")
+
+  // Phase 8 relations
+  updatedBankAccounts    AcademyBankAccount[]     @relation("BankAccountUpdatedBy")
+  studentInvoices        Invoice[]                @relation("StudentInvoices")
+  parentInvoices         Invoice[]                @relation("ParentInvoices")
+  initiatedPayments      PaymentTransaction[]     @relation("PaymentActor")
+  reviewedPayments       PaymentTransaction[]     @relation("PaymentReviewer")
+  notifications          Notification[]           @relation("UserNotifications")
+  updatedPaymentSettings AcademyPaymentSettings[] @relation("PaymentSettingsUpdatedBy")
+
+  @@index([role])
+}
+
+model ParentStudent {
+  id        String   @id @default(cuid())
+  parentId  String
+  studentId String
+  createdAt DateTime @default(now())
+
+  parent  Profile @relation("ParentToStudent", fields: [parentId], references: [id], onDelete: Cascade)
+  student Profile @relation("StudentToParent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, studentId])
+  @@index([studentId])
+}
+
+model Programme {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  arabicTitle     String?
+  category        String
+  summary         String?
+  outcomes        String?
+  eligibility     String?
+  scheduleSummary String?
+  feeMinor        Int?
+  currency        String   @default("NGN")
+  capacity        Int?
+  sortOrder       Int      @default(0)
+  isSeasonal      Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  classes       ClassGroup[]
+  enrollments   Enrollment[]
+  registrations ProgrammeRegistration[]
+  invoices      Invoice[]
+
+  @@index([isActive, sortOrder])
+}
+
+model ProgrammeRegistration {
+  id                 String             @id @default(cuid())
+  programmeId        String
+  applicantProfileId String?
+  studentProfileId   String?
+  applicantName      String
+  applicantEmail     String
+  applicantPhone     String
+  studentName        String
+  learningLevel      String?
+  notes              String?
+  status             RegistrationStatus @default(PENDING_REVIEW)
+  paymentState       PaymentState       @default(UNPAID)
+  reviewedById       String?
+  reviewedAt         DateTime?
+  reviewNote         String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  programme        Programme @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  applicantProfile Profile?  @relation("RegistrationApplicant", fields: [applicantProfileId], references: [id], onDelete: SetNull)
+  studentProfile   Profile?  @relation("RegistrationStudent", fields: [studentProfileId], references: [id], onDelete: SetNull)
+  reviewedBy       Profile?  @relation("RegistrationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([programmeId, status])
+  @@index([applicantEmail, programmeId])
+  @@index([applicantProfileId])
+  @@index([studentProfileId])
+}
+
+model ClassGroup {
+  id              String   @id @default(cuid())
+  programmeId     String
+  tutorId         String
+  title           String
+  meetingUrl      String?
+  scheduleNote    String?
+  durationMinutes Int?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  programme        Programme                @relation(fields: [programmeId], references: [id])
+  tutor            Profile                  @relation("TutorClasses", fields: [tutorId], references: [id])
+  enrollments      Enrollment[]
+  assignments      Assignment[]
+  attendance       Attendance[]
+  handovers        TutorHandover[]
+  tutorAssignments StudentTutorAssignment[]
+  scheduleSlots    ClassScheduleSlot[]
+  materials        LearningMaterial[]
+
+  @@index([tutorId])
+  @@index([programmeId])
+}
+
+model Enrollment {
+  id           String           @id @default(cuid())
+  studentId    String
+  programmeId  String
+  classGroupId String?
+  status       EnrollmentStatus @default(PENDING_PLACEMENT)
+  levelNote    String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  student          Profile                  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  programme        Programme                @relation(fields: [programmeId], references: [id])
+  classGroup       ClassGroup?              @relation(fields: [classGroupId], references: [id])
+  tutorAssignments StudentTutorAssignment[]
+
+  @@unique([studentId, programmeId])
+  @@index([classGroupId])
+}
+
+model StudentTutorAssignment {
+  id           String   @id @default(cuid())
+  classGroupId String
+  enrollmentId String?
+  studentId    String
+  tutorId      String
+  assignedById String?
+  subjectLabel String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  classGroup ClassGroup  @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  enrollment Enrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  student    Profile     @relation("AssignedStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  tutor      Profile     @relation("AssignedTutor", fields: [tutorId], references: [id], onDelete: Cascade)
+  assignedBy Profile?    @relation("AssignedByAdmin", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@unique([classGroupId, studentId, tutorId])
+  @@index([classGroupId, studentId, isActive])
+  @@index([tutorId, isActive])
+}
+
+model ClassScheduleSlot {
+  id              String            @id @default(cuid())
+  classGroupId    String
+  tutorId         String
+  studentId       String?
+  dayOfWeek       ScheduleDayOfWeek
+  startMinutes    Int // Wall-clock minutes from 00:00 (e.g., 17 * 60 = 1020)
+  durationMinutes Int               @default(60)
+  timezone        String            @default("Africa/Lagos")
+  topicLabel      String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  classGroup ClassGroup         @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  tutor      Profile            @relation("ScheduleSlotTutor", fields: [tutorId], references: [id], onDelete: Cascade)
+  student    Profile?           @relation("ScheduleSlotStudent", fields: [studentId], references: [id], onDelete: SetNull)
+  materials  LearningMaterial[]
+
+  @@index([classGroupId, dayOfWeek, startMinutes])
+  @@index([tutorId, dayOfWeek, startMinutes])
+}
+
+model LearningMaterial {
+  id             String   @id @default(cuid())
+  classGroupId   String
+  scheduleSlotId String?
+  uploadedById   String
+  title          String
+  storageKey     String   @unique
+  mimeType       String
+  sizeBytes      Int
+  createdAt      DateTime @default(now())
+
+  classGroup   ClassGroup         @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  scheduleSlot ClassScheduleSlot? @relation(fields: [scheduleSlotId], references: [id], onDelete: SetNull)
+  uploadedBy   Profile            @relation("UploadedMaterials", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([classGroupId, createdAt(sort: Desc)])
+  @@index([scheduleSlotId])
+}
+
+model Assignment {
+  id           String    @id @default(cuid())
+  classGroupId String
+  title        String
+  instructions String
+  dueDate      DateTime?
+  createdAt    DateTime  @default(now())
+
+  classGroup  ClassGroup   @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  submissions Submission[]
+
+  @@index([classGroupId])
+}
+
+model Submission {
+  id                String           @id @default(cuid())
+  assignmentId      String
+  studentId         String
+  type              SubmissionType
+  textContent       String?
+  storagePath       String?
+  feedbackText      String?
+  feedbackAudioPath String?
+  gradedById        String?
+  submittedAt       DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  status            SubmissionStatus @default(SUBMITTED)
+
+  assignment      Assignment           @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student         Profile              @relation("StudentSubmissions", fields: [studentId], references: [id], onDelete: Cascade)
+  gradedBy        Profile?             @relation("TutorFeedback", fields: [gradedById], references: [id])
+  feedbackHistory SubmissionFeedback[]
+
+  @@index([studentId])
+  @@index([assignmentId])
+}
+
+model SubmissionFeedback {
+  id           String   @id @default(cuid())
+  submissionId String
+  authorId     String
+  version      Int
+  feedbackText String
+  createdAt    DateTime @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  author     Profile    @relation("SubmissionFeedbackAuthor", fields: [authorId], references: [id])
+
+  @@unique([submissionId, version])
+  @@index([submissionId, createdAt(sort: Desc)])
+}
+
+model Attendance {
+  id           String           @id @default(cuid())
+  classGroupId String
+  studentId    String
+  sessionDate  DateTime
+  status       AttendanceStatus @default(PRESENT)
+  notes        String?
+  createdAt    DateTime         @default(now())
+
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  student    Profile    @relation("StudentAttendance", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classGroupId, studentId, sessionDate])
+  @@index([studentId])
+}
+
+model TutorHandover {
+  id           String   @id @default(cuid())
+  classGroupId String
+  tutorId      String
+  milestone    String
+  summary      String
+  nextSteps    String
+  createdAt    DateTime @default(now())
+
+  classGroup ClassGroup @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  tutor      Profile    @relation("TutorHandovers", fields: [tutorId], references: [id])
+
+  @@index([classGroupId])
+}
+
+model Invoice {
+  id              String        @id @default(cuid())
+  reference       String?       @unique
+  userId          String // Parent or self-paying student profile (kept for backwards compatibility)
+  studentId       String?
+  parentId        String?
+  programmeId     String?
+  title           String?
+  description     String
+  amountMinor     Int // Always stored in minor units (e.g. kobo)
+  amountPaidMinor Int           @default(0)
+  currency        String        @default("NGN")
+  status          InvoiceStatus @default(PENDING)
+  dueDate         DateTime
+  issuedAt        DateTime      @default(now())
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @default(now()) @updatedAt
+
+  user         Profile              @relation("BillableUser", fields: [userId], references: [id], onDelete: Cascade)
+  student      Profile?             @relation("StudentInvoices", fields: [studentId], references: [id], onDelete: SetNull)
+  parent       Profile?             @relation("ParentInvoices", fields: [parentId], references: [id], onDelete: SetNull)
+  programme    Programme?           @relation(fields: [programmeId], references: [id], onDelete: SetNull)
+  transactions PaymentTransaction[]
+
+  @@index([userId, status])
+  @@index([studentId, status])
+  @@index([parentId, status])
+  @@index([status, dueDate])
+}
+
+/// Editable by ADMIN from /portal/admin/settings (single active row convention)
+model AcademyBankAccount {
+  id            String   @id @default(cuid())
+  bankName      String
+  accountName   String
+  accountNumber String
+  instructions  String?
+  isActive      Boolean  @default(true)
+  updatedById   String?
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+
+  updatedBy Profile? @relation("BankAccountUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([isActive])
+}
+
+model PaymentTransaction {
+  id                 String                   @id @default(cuid())
+  invoiceId          String
+  actorProfileId     String
+  provider           PaymentProvider
+  reference          String                   @unique
+  providerTxId       String?                  @unique
+  rawEventId         String?                  @unique
+  amountMinor        Int
+  currency           String                   @default("NGN")
+  status             PaymentTransactionStatus @default(PENDING)
+  receiptStoragePath String?
+  receiptMimeType    String?
+  payerNote          String?
+  reviewedById       String?
+  reviewedAt         DateTime?
+  reviewNote         String?
+  verifiedAt         DateTime?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  invoice    Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  actor      Profile  @relation("PaymentActor", fields: [actorProfileId], references: [id], onDelete: Restrict)
+  reviewedBy Profile? @relation("PaymentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId, status])
+  @@index([provider, status])
+  @@index([actorProfileId, createdAt])
+}
+
+model Notification {
+  id             String               @id @default(cuid())
+  recipientId    String
+  category       NotificationCategory
+  title          String
+  body           String
+  href           String?
+  idempotencyKey String?              @unique
+  readAt         DateTime?
+  emailStatus    EmailDeliveryStatus  @default(NOT_SENT)
+  createdAt      DateTime             @default(now())
+
+  recipient Profile @relation("UserNotifications", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt, createdAt])
+}
+
+model ReminderRun {
+  id             String    @id @default(cuid())
+  runDateKey     String    @unique
+  processedCount Int       @default(0)
+  sentCount      Int       @default(0)
+  skippedCount   Int       @default(0)
+  failedCount    Int       @default(0)
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+}
+
+model AcademyPaymentSettings {
+  id                 String   @id @default(cuid())
+  paystackEnabled    Boolean  @default(true)
+  flutterwaveEnabled Boolean  @default(true)
+  manualBankEnabled  Boolean  @default(true)
+  updatedById        String?
+  updatedAt          DateTime @updatedAt
+  createdAt          DateTime @default(now())
+
+  updatedBy Profile? @relation("PaymentSettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+}
