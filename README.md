@@ -1,46 +1,44 @@
 # Knowledge Path Islamic Academy (KPIA)
 
-A responsive online academy and learning management platform for Arabic and Islamic education. It centralises programme discovery, parent/student/tutor management, classes, assignments, submissions, feedback, schedules, attendance, payment tracking and academy communication.
+Private repository for the online academy and learning management platform supporting Arabic and Islamic education, programme discovery, role-based portals (parent, student, tutor, admin), classes, assignments, attendance, payments, and bilingual (`en` / `ar`, RTL-aware) marketing experiences.
 
-## Current project baseline
+> **Privacy & Security Notice:** This codebase is private. Do not commit secrets, `.env*` files, database dumps, API keys, webhook payloads, student/parent PII, or internal screenshots/exports. Share only sanitized excerpts during reviews.
 
-- Next.js App Router + TypeScript
-- Tailwind CSS + shadcn/ui (Base UI selection)
-- Motion where appropriate
-- pnpm
-- Supabase PostgreSQL (database hosting only; Supabase Auth is not used)
-- Prisma ORM
-- Auth.js Credentials for email/password authentication
-- Argon2id password hashing and mandatory email verification
-- Resend transactional email
-- Paystack for approved online payment flows
-- Vercel or commercially suitable compatible hosting
-- Modular monolith architecture
+## Tech Stack & Package Manager
 
-Read `AGENTS.md` before making changes.
+- **Framework:** Next.js (App Router) + TypeScript
+- **UI & Styling:** Tailwind CSS, shadcn/ui (Base UI), motion primitives where appropriate
+- **Database & ORM:** Supabase PostgreSQL (hosting only) via Prisma ORM
+- **Auth & Security:** Auth.js Credentials (email/password only; no social OAuth), Argon2id, mandatory email verification, Turnstile on public forms
+- **Integrations:** Resend (transactional email), Paystack (approved online payments)
+- **Package Manager:** `pnpm` only — preserve `pnpm-lock.yaml`
 
-Authentication uses Auth.js Credentials for email/password only. Prisma accesses Supabase PostgreSQL; Resend sends verification and recovery messages. Google OAuth and other social sign-in are excluded. See `docs/auth/` and ADR-004 for the current architecture and manual Supabase/Resend setup.
+## Project Structure
 
-## Documentation
-
-Start with:
-1. `docs/PROJECT_OVERVIEW.md`
-2. `docs/PRODUCT_REQUIREMENTS.md`
-3. `docs/architecture/SYSTEM_ARCHITECTURE.md`
-4. `docs/architecture/decisions/`
-5. `docs/operations/DEVELOPMENT_ROADMAP.md`
-6. `docs/operations/ENGINEERING_WORKFLOW.md`
-
-Module specifications live in `docs/modules/`. Integration instructions live in `docs/integrations/`. Authentication-specific documentation lives in `docs/auth/`.
-
-## Current status
-
-The repository's actual implementation status must be established by codebase audit. Do not assume that a documented feature has already been implemented.
-
-## Package manager
-
-Use pnpm only. Preserve `pnpm-lock.yaml`.
-
-## Development commands
-
-Inspect `package.json` and use the scripts that actually exist. Do not assume scripts or environment variables that have not been verified.
+```text
+src/
+├── app/
+│   ├── (marketing)/          # Home, /about, /programmes, /contact (Server + Client splits)
+│   └── ...                   # Auth & portal route groups
+├── components/
+│   ├── marketing/            # Section & page UI (about/, programmes/, contact/, forms)
+│   ├── motion/
+│   ├── security/
+│   └── ui/
+├── config/                   # Academy contact & platform configuration
+├── i18n/
+│   ├── dictionaries/         # en.ts, ar.ts, shared Dictionary types
+│   └── locale-context.tsx
+└── lib/                      # Data access, validation, domain helpers
+docs/
+├── PROJECT_OVERVIEW.md
+├── PRODUCT_REQUIREMENTS.md
+├── architecture/
+│   ├── SYSTEM_ARCHITECTURE.md
+│   └── decisions/            # ADRs (e.g., ADR-004)
+├── auth/
+├── integrations/
+├── modules/
+└── operations/
+    ├── DEVELOPMENT_ROADMAP.md
+    └── ENGINEERING_WORKFLOW.md
