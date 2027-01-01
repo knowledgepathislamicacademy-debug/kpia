@@ -16,7 +16,7 @@ const registrationPayloadSchema = z.object({
   applicantName: z
     .string()
     .trim()
-    .min(2, "Full name must be at least 2 characters.")
+    .min(2, "Enter your Full name.")
     .max(120, "Full name is too long."),
   applicantEmail: z
     .string()
@@ -31,7 +31,7 @@ const registrationPayloadSchema = z.object({
   studentName: z
     .string()
     .trim()
-    .min(2, "Student name must be at least 2 characters.")
+    .min(2, "Enter the Student name.")
     .max(120, "Student name is too long."),
   learningLevel: z
     .string()

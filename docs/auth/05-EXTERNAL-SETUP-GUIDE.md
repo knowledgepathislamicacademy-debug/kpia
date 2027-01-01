@@ -28,16 +28,16 @@ Supabase Auth email settings and SMTP configuration are not used. The app sends 
 
 In the Vercel project, open **Settings → Environment Variables**. Configure the following per environment; use separate Supabase projects/databases and secrets for Development, Preview and Production where possible.
 
-| Variable | Value | Secret? |
-| --- | --- | --- |
-| `DATABASE_URL` | Matching Supabase transaction-pooler URL (port 6543) | Yes |
-| `DIRECT_URL` | Matching direct URL, or session-pooler URL (port 5432) | Yes |
-| `SUPABASE_PROJECT_REF` | Matching project's reference | No |
-| `DATABASE_ENVIRONMENT` | `development`, `preview` or `production`, matching Vercel's target | No |
-| `AUTH_SECRET` | Unique high-entropy secret for this environment | Yes |
-| `NEXT_PUBLIC_SITE_URL` | Canonical base URL for this environment | No |
-| `RESEND_API_KEY` | Resend server API key | Yes |
-| `AUTH_EMAIL_FROM` | Verified sender address/name | No |
+| Variable               | Value                                                              | Secret? |
+| ---------------------- | ------------------------------------------------------------------ | ------- |
+| `DATABASE_URL`         | Matching Supabase transaction-pooler URL (port 6543)               | Yes     |
+| `DIRECT_URL`           | Matching direct URL, or session-pooler URL (port 5432)             | Yes     |
+| `SUPABASE_PROJECT_REF` | Matching project's reference                                       | No      |
+| `DATABASE_ENVIRONMENT` | `development`, `preview` or `production`, matching Vercel's target | No      |
+| `AUTH_SECRET`          | Unique high-entropy secret for this environment                    | Yes     |
+| `NEXT_PUBLIC_APP_URL`  | Canonical base URL for this environment                            | No      |
+| `RESEND_API_KEY`       | Resend server API key                                              | Yes     |
+| `AUTH_EMAIL_FROM`      | Verified sender address/name                                       | No      |
 
 Also configure any maintenance-mode variables documented in `.env.example` if that feature is used. Do not add Supabase Auth keys, Google OAuth credentials or database secrets as public variables.
 
