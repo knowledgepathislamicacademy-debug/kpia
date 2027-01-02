@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Mail, MessageCircle } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 
 import type { BrandLogoMode } from "@/components/brand-logo";
@@ -11,6 +11,8 @@ import { FloatingActions } from "@/components/layout/floating-actions";
 import { AppLinkButton } from "@/components/ui/app-button";
 import { useLocale } from "@/i18n/locale-context";
 import { CurrentYear } from "./current-year";
+
+import { ACADEMY_CONFIG, getWhatsAppUrl } from "@/config/academy";
 
 const WHATSAPP_URL =
   "https://wa.me/2347035826906?text=Assalamu%20Alaikum%20Knowledge%20Path%20Islamic%20Academy%2C%20I%20would%20like%20to%20enquire%20about%20a%20programme.";
@@ -46,6 +48,7 @@ export function Footer({
           {/* Main Footer Content */}
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-10">
             {/* Academy Information */}
+
             <div className="space-y-5 sm:col-span-2 lg:col-span-5">
               <Link
                 href="/"
@@ -78,6 +81,8 @@ export function Footer({
               <p className="max-w-md text-sm leading-7 text-muted-foreground">
                 {dictionary.footer.description}
               </p>
+
+           
             </div>
 
             {/* Academy Navigation */}
