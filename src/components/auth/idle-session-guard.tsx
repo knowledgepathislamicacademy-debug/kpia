@@ -8,22 +8,25 @@ const THROTTLE_MS = 30_000;
 
 interface IdleSessionGuardProps {
   timeoutMinutes?: number;
+  /** Pass a unique per-session key (e.g. userId + sessionVersion) so a new login always starts a fresh idle window. */
+  sessionKey?: string;
 }
 
 export function IdleSessionGuard({
   timeoutMinutes = 60,
+  sessionKey,
 }: IdleSessionGuardProps) {
   const timeoutMs = timeoutMinutes * 60 * 1000;
   const lastWriteRef = useRef<number>(0);
   const signingOutRef = useRef<boolean>(false);
 
   useEffect(() => {
+    signingOutRef.current = false;
     const now = Date.now();
-    const stored = Number(window.localStorage.getItem(STORAGE_KEY) ?? "0");
-    if (!stored) {
-      window.localStorage.setItem(STORAGE_KEY, String(now));
-      lastWriteRef.current = now;
-    }
+
+    // Always seed a fresh timestamp when a new authenticated session mounts.
+    window.localStorage.setItem(STORAGE_KEY, String(now));
+    lastWriteRef.current = now;
 
     const triggerSignOut = () => {
       if (signingOutRef.current) return;
@@ -33,6 +36,7 @@ export function IdleSessionGuard({
     };
 
     const recordActivity = () => {
+      if (signingOutRef.current) return;
       const current = Date.now();
       if (current - lastWriteRef.current < THROTTLE_MS) return;
       lastWriteRef.current = current;
@@ -40,9 +44,19 @@ export function IdleSessionGuard({
     };
 
     const checkIdle = () => {
-      const last = Number(window.localStorage.getItem(STORAGE_KEY) ?? "0");
+      if (signingOutRef.current) return;
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const last = raw ? Number(raw) : 0;
       if (last > 0 && Date.now() - last >= timeoutMs) {
         triggerSignOut();
+      }
+    };
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY && event.newValue === null) {
+        // Another tab signed out due to inactivity.
+        signingOutRef.current = true;
+        window.location.replace("/login");
       }
     };
 
@@ -58,9 +72,9 @@ export function IdleSessionGuard({
     );
     document.addEventListener("visibilitychange", checkIdle);
     window.addEventListener("focus", checkIdle);
+    window.addEventListener("storage", onStorage);
 
     const interval = window.setInterval(checkIdle, 60_000);
-    checkIdle();
 
     return () => {
       events.forEach((event) =>
@@ -68,9 +82,10 @@ export function IdleSessionGuard({
       );
       document.removeEventListener("visibilitychange", checkIdle);
       window.removeEventListener("focus", checkIdle);
+      window.removeEventListener("storage", onStorage);
       window.clearInterval(interval);
     };
-  }, [timeoutMs]);
+  }, [timeoutMs, sessionKey]);
 
   return null;
 }

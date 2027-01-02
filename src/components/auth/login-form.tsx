@@ -12,6 +12,7 @@ const INITIAL_LOGIN_STATE: AuthActionState = {
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const IDLE_STORAGE_KEY = "kpia:last-activity";
 
 interface LoginFormProps {
   redirectTo?: string;
@@ -36,9 +37,22 @@ export function LoginForm({
 
   const alertMessage = state.status === "error" ? state.message : undefined;
 
+  const handleSubmit = () => {
+    try {
+      window.localStorage.removeItem(IDLE_STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors in restricted contexts.
+    }
+  };
+
   return (
     <div className="space-y-4">
-      <form action={formAction} className="space-y-4" noValidate>
+      <form
+        action={formAction}
+        onSubmit={handleSubmit}
+        className="space-y-4"
+        noValidate
+      >
         {redirectTo ? (
           <input type="hidden" name="redirectTo" value={redirectTo} />
         ) : null}

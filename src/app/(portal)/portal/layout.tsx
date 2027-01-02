@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { IdleSessionGuard } from "@/components/auth/idle-session-guard";
-
 import type { Metadata } from "next";
+
+import { IdleSessionGuard } from "@/components/auth/idle-session-guard";
+import { getCurrentSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   robots: {
@@ -16,11 +17,19 @@ export const metadata: Metadata = {
   },
 };
 
+export default async function PortalLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const session = await getCurrentSession();
+  const sessionKey = session
+    ? `${session.authUserId}:${session.profile.updatedAt?.getTime?.() ?? "active"}`
+    : undefined;
 
-export default function PortalLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <IdleSessionGuard timeoutMinutes={60} />
+      <IdleSessionGuard timeoutMinutes={60} sessionKey={sessionKey} />
       {children}
     </>
   );

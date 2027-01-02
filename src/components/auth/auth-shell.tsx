@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import * as React from "react";
@@ -77,11 +75,16 @@ export function AuthShell({
         >
           <div className="inline-flex items-center gap-3 rounded-xl border border-white/20 bg-white/10 px-4 py-3 shadow-lg backdrop-blur-md">
             <span className="flex   items-center justify-center overflow-hidden rounded-xl  p-1">
-              <BrandLogo
-                name={ACADEMY_CONFIG.brand.fullName}
-                variant="footer"
-                mode="custom"
-              />
+              <span className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full transition-transform duration-200 group-hover:scale-[1.03] sm:h-12 sm:w-12 lg:h-14 lg:w-14">
+                <Image
+                  src="/images/logo-kpia.webp"
+                  alt={`${ACADEMY_CONFIG.brand.fullName} Logo`}
+                  fill
+                  loading="eager"
+                  sizes="56px"
+                  className="object-contain object-left"
+                />
+              </span>
             </span>
 
             <div className="min-w-0">
@@ -116,8 +119,15 @@ export function AuthShell({
         {/* Mobile Header */}
         <header className="flex items-center justify-between border-b border-border/80 bg-card px-4 py-3.5 sm:px-6 lg:hidden">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full transition-transform duration-200 group-hover:scale-[1.03] sm:h-12 sm:w-12 lg:h-14 lg:w-14">
+              <Image
+                src="/images/logo-kpia.webp"
+                alt={`${ACADEMY_CONFIG.brand.fullName} Logo`}
+                fill
+                loading="eager"
+                sizes="56px"
+                className="object-contain object-left"
+              />
             </span>
 
             <span className="text-sm font-bold text-foreground">

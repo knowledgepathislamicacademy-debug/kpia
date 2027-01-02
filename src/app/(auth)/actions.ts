@@ -392,5 +392,6 @@ export async function signOutAction(): Promise<void> {
       .create({ data: { userId: session.user.id, type: "LOGOUT" } })
       .catch(() => undefined);
   }
+  revalidatePath("/portal", "layout");
   await signOut({ redirectTo: "/login" });
 }

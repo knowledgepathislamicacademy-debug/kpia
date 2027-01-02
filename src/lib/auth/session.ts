@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getRoleDashboardPath, hasRequiredRole } from "@/lib/auth/role-policy";
 import { isApprovedAuthDatabaseConfigured } from "@/lib/auth/database-target";
+import { connection } from "next/server";
 
 export interface AuthenticatedSession {
   authUserId: string;
@@ -61,8 +62,12 @@ async function findUserForSession(id: string) {
   }
 }
 
+
+
 export const getCurrentSession = cache(
   async (): Promise<AuthenticatedSession | null> => {
+    await connection();
+
     if (!isApprovedAuthDatabaseConfigured()) return null;
 
     const session = await auth();
