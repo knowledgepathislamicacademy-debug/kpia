@@ -36,6 +36,7 @@ export function Footer({
     { href: "/about", label: dictionary.footer.linkAbout },
     { href: "/programmes", label: dictionary.footer.linkProgrammes },
     { href: "/contact", label: dictionary.footer.linkContact },
+    // { href: "/login", label: "Portal" },
   ];
 
   return (

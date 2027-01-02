@@ -42,18 +42,28 @@ export const metadata: Metadata = {
     siteName: SITE_SEO.name,
     title: `${SITE_SEO.name} (${SITE_SEO.shortName})`,
     description: SITE_SEO.description,
+
+    images: [
+      {
+        url: "/og-image.webp",
+        width: 1200,
+        height: 630,
+        alt: "The Knowledge Path Islamic Academy",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: `${SITE_SEO.name} (${SITE_SEO.shortName})`,
     description: SITE_SEO.description,
+
+    images: ["/og-image.webp"],
   },
   robots: {
     index: true,
     follow: true,
   },
 };
-
 
 export default function RootLayout({
   children,
