@@ -24,14 +24,12 @@ interface LocaleContextValue {
 
 const LocaleContext = React.createContext<LocaleContextValue | null>(null);
 
-function applyDocumentLocale(nextLocale: string): SupportedLocale {
-  const resolved = resolveLocale(nextLocale);
-  const def = getLocaleDefinition(resolved);
+function syncDocumentLocale(locale: SupportedLocale) {
+  const def = getLocaleDefinition(locale);
   if (typeof document !== "undefined") {
     document.documentElement.lang = def.code;
     document.documentElement.dir = def.dir;
   }
-  return resolved;
 }
 
 export function LocaleProvider({
@@ -42,20 +40,27 @@ export function LocaleProvider({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const [locale, setLocaleState] = React.useState<SupportedLocale>(() =>
-    resolveLocale(initialLocale),
-  );
+  const resolvedInitial = resolveLocale(initialLocale);
+
+  const [locale, setLocaleState] = React.useState<SupportedLocale>(resolvedInitial);
+  const [prevInitialLocale, setPrevInitialLocale] =
+    React.useState<SupportedLocale>(resolvedInitial);
   const [isPending, startTransition] = React.useTransition();
 
+  if (resolvedInitial !== prevInitialLocale) {
+    setPrevInitialLocale(resolvedInitial);
+    setLocaleState(resolvedInitial);
+  }
+
   React.useEffect(() => {
-    const resolved = applyDocumentLocale(initialLocale ?? "en");
-    setLocaleState(resolved);
-  }, [initialLocale]);
+    syncDocumentLocale(locale);
+  }, [locale]);
 
   const setLocale = React.useCallback(
     (nextLocale: string) => {
-      const resolved = applyDocumentLocale(nextLocale);
+      const resolved = resolveLocale(nextLocale);
       setLocaleState(resolved);
+      syncDocumentLocale(resolved);
 
       startTransition(async () => {
         await setLocaleCookieAction(resolved);

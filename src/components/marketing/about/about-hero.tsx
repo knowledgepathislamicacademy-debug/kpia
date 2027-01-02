@@ -1,11 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
 
 export function AboutHero() {
   return (
     <section className="relative overflow-hidden bg-[#F8F7F1]">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 md:py-20  lg:gap-16 lg:px-10 lg:py-24">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 md:py-20 lg:gap-16 lg:px-10 lg:py-24">
         {/* Content */}
         <div className="max-w-2xl">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#0D6049]/15 bg-white px-4 py-2">
@@ -44,23 +43,6 @@ export function AboutHero() {
             </Link>
           </div>
         </div>
-
-        {/* Image */}
-        {/* <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
-          <div className="relative aspect-[5/4] overflow-hidden rounded-2xl">
-            <Image
-              src="/images/about.webp"
-              alt="Quran and Arabic learning at Knowledge Path Islamic Academy"
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
-            />
-          </div>
-
-          <div className="absolute -bottom-5 -left-3 -z-0 h-28 w-28 rounded-2xl bg-[#B0891B]/15 sm:-left-5 sm:h-36 sm:w-36" />
-          <div className="absolute -right-3 -top-5 -z-0 h-24 w-24 rounded-full border-[10px] border-[#0D6049]/10 sm:-right-5 sm:h-32 sm:w-32" />
-        </div> */}
       </div>
     </section>
   );

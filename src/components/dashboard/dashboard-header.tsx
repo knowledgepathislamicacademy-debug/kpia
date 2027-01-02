@@ -50,10 +50,18 @@ export function DashboardHeader({
   mobileOpen,
   onToggleMobile,
 }: DashboardHeaderProps) {
+  void notifications;
+
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
   const [isSigningOut, startSignOut] = useTransition();
   const menuRef = useRef<HTMLDivElement>(null);
+
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setMenuOpen(false);
+  }
 
   const currentItem = [...items]
     .reverse()
@@ -83,10 +91,6 @@ export function DashboardHeader({
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase())
       .join("") || "K";
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;

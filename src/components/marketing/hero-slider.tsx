@@ -12,6 +12,16 @@ import "swiper/css/pagination";
 import { AppLinkButton } from "@/components/ui/app-button";
 import { useLocale } from "@/i18n/locale-context";
 
+const emptySubscribe = () => () => {};
+
+function useIsClient() {
+  return React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
+
 interface HeroSlide {
   id: string;
   pill: string;
@@ -112,11 +122,7 @@ function SlideContent({ slide, index }: { slide: HeroSlide; index: number }) {
 export function HeroSlider() {
   const { dictionary, dir } = useLocale();
   const swiperRef = React.useRef<SwiperType | null>(null);
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   const heroSlides: HeroSlide[] = React.useMemo(
     () => [

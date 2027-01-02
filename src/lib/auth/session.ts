@@ -1,11 +1,13 @@
+
+
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import type { Profile, UserRole } from "@/generated/prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getRoleDashboardPath, hasRequiredRole } from "@/lib/auth/role-policy";
 import { isApprovedAuthDatabaseConfigured } from "@/lib/auth/database-target";
-import { connection } from "next/server";
 
 export interface AuthenticatedSession {
   authUserId: string;
@@ -15,8 +17,6 @@ export interface AuthenticatedSession {
 }
 
 export const getDefaultPortalRoute = () => "/portal";
-
-
 
 export async function requireAuthenticatedSession() {
   const session = await getCurrentSession();
@@ -30,7 +30,10 @@ export async function requireAuthenticatedRole(allowedRoles: readonly UserRole[]
   return session;
 }
 
-export async function requireVerifiedPortalAccess(allowedRoles: readonly UserRole[], restrictedArea = "this section") {
+export async function requireVerifiedPortalAccess(
+  allowedRoles: readonly UserRole[],
+  restrictedArea = "this section",
+) {
   const session = await requireAuthenticatedRole(allowedRoles);
   if (session.profile.approvalStatus !== "APPROVED") {
     const area = restrictedArea.trim().slice(0, 80) || "this section";
@@ -39,7 +42,6 @@ export async function requireVerifiedPortalAccess(allowedRoles: readonly UserRol
   }
   return session;
 }
-
 
 async function findUserForSession(id: string) {
   try {
@@ -62,13 +64,11 @@ async function findUserForSession(id: string) {
   }
 }
 
-
-
 export const getCurrentSession = cache(
   async (): Promise<AuthenticatedSession | null> => {
-    await connection();
-
     if (!isApprovedAuthDatabaseConfigured()) return null;
+
+    await connection();
 
     const session = await auth();
     const id = session?.user?.id;

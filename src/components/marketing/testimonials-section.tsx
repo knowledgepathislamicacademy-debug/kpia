@@ -14,6 +14,16 @@ import { SectionLabel } from "@/components/marketing/section-label";
 import { useLocale } from "@/i18n/locale-context";
 import { cn } from "@/lib/utils";
 
+const emptySubscribe = () => () => {};
+
+function useIsClient() {
+  return React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
+
 interface TestimonialItem {
   id: string;
   name: string;
@@ -50,11 +60,7 @@ export function TestimonialsSection() {
   const { dictionary, dir } = useLocale();
   const t = dictionary.testimonials;
   const swiperRef = React.useRef<SwiperType | null>(null);
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   const testimonials: TestimonialItem[] = React.useMemo(
     () => [
