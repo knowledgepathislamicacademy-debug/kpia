@@ -10,6 +10,7 @@ import { CtaSection } from "@/components/marketing/cta-section";
 import type { Metadata } from "next";
 import { SITE_SEO } from "@/lib/seo";
 
+
 export const metadata: Metadata = {
   title: `${SITE_SEO.name} — Live Online Quran, Tajweed & Arabic`,
   description: SITE_SEO.description,
