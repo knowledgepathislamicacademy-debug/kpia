@@ -48,11 +48,7 @@ function SlideContent({ slide, index }: { slide: HeroSlide; index: number }) {
     <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
       {/* Left: Hero content */}
       <div className="order-1 space-y-6 lg:col-span-6 lg:space-y-7">
-        <div className="inline-flex items-center rounded-full border border-gold/30 bg-gold/10 px-4 py-2">
-          <span className="text-xs font-semibold tracking-wide text-brand sm:text-sm">
-            {slide.pill}
-          </span>
-        </div>
+     
 
         <div className="space-y-4">
           <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.15] tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem] xl:text-[4rem]">
